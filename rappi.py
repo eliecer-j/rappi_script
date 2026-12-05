@@ -201,7 +201,7 @@ def run(total_ventas:str, file_path:str):
     df.loc[comision_24, 'comision del 23%'] = df['Ventas base para la comisión (informativo)'] * 0.24
 
     menor_impuesto_23 = (df['comision del 23%'] - df['Uso y alquiler de plataforma Rappi'] != 0)
-    df.loc[menor_impuesto_23, 'comision del 23%'] = df['Uso y alquiler de plataforma Rappi']
+    #df.loc[menor_impuesto_23, 'comision del 23%'] = df['Uso y alquiler de plataforma Rappi']
 
     #SUBTOTAL ANTES DE IMPUESTOS
     df['Subtotal antes de impuestos'] = df['Venta Bruta'] - df['Descuento en créditos'] - df['Descuento de Producto asumido por el aliado'] - df['Descuentos por inversión de Rappi DAR'] - df['Descuento por Domicilio gratis'] - df['Compensaciones'] - df['Costo Canceladas'] - df['Uso y alquiler de plataforma Rappi'] + df['Descuento por inversión de Rappi  a aplicar sobre Uso y alquiler de plataforma Rappi DAR'] - df['Cuota de RappiAds'] - df['Servicio de Cargo'] - df['Servicios de Entrega y Recolección por cargo [Repartidor Independiente]']
@@ -276,7 +276,22 @@ def run(total_ventas:str, file_path:str):
     print("\nResumen de Totales:\n")
     print(tabulate(filas, headers=["Concepto", "Total"], tablefmt="grid", colalign=("left", "right")))
     print("\n")
-    
+    if menor_impuesto_23.any():
+
+        #print('\nFilas con diferencia en comisión del 23% y Uso y alquiler de plataforma Rappi:', len(df[menor_impuesto_23]), "\n")
+        detalle = df.loc[menor_impuesto_23, ['ID de la órden', 'comision del 23%', 'Uso y alquiler de plataforma Rappi']].copy()
+        detalle['ID de la órden'] = detalle['ID de la órden'].astype('int64').astype(str)
+        detalle['Diferencia'] = detalle['Uso y alquiler de plataforma Rappi'] - detalle['comision del 23%']
+
+        print('\n⚠️⚠️ Filas con diferencia en comisión del 23% y Uso y alquiler de plataforma Rappi:', menor_impuesto_23.sum(), "\n")
+        print(tabulate(
+            detalle,
+            headers='keys',
+            tablefmt='psql',
+            showindex=False,
+            floatfmt=',.2f',
+        ))
+        print('\n')
     
     
     
@@ -362,8 +377,7 @@ def run(total_ventas:str, file_path:str):
             ws[c("comprob")] = f'={c("base_uso")}-{c("base_com")}'
             ws[c("costo35")] = f'={c("canceladas")}*0.35'
             ws[c("comision")] = (
-                f'=IF({c("base_com")}*IF(ISNUMBER(SEARCH("Turbo",{c("tienda")})),0.24,0.23)-{c("uso_alq")}<>0,'
-                f'{c("uso_alq")},{c("base_com")}*IF(ISNUMBER(SEARCH("Turbo",{c("tienda")})),0.24,0.23))'
+                f'={c("base_com")}*IF(ISNUMBER(SEARCH("Turbo",{c("tienda")})),0.24,0.23)'
             )
             ws[c("subtotal")] = (
                 f'={c("bruta")}-{c("desc_cred")}-{c("desc_prod")}-{c("desc_dar")}'
